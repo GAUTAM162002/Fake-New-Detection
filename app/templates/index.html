@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Veritas AI - Fake News Detector</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="glass-bg"></div>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="main-header">
+            <div class="header-left">
+                <div class="logo">
+                    <i class="fa-solid fa-shield-halved logo-icon"></i>
+                    <span class="logo-text">VERITAS <span class="accent-text">AI</span></span>
+                </div>
+                <p class="tagline">Advanced machine learning model for real-time news credibility analysis</p>
+            </div>
+            <div class="header-nav">
+                <button class="nav-link active" id="nav-predict"><i class="fa-solid fa-square-poll-horizontal"></i> Credibility Predictor</button>
+                <button class="nav-link" id="nav-analytics"><i class="fa-solid fa-chart-line"></i> Analytics Dashboard</button>
+                <button class="theme-toggle-btn" id="theme-toggle" title="Toggle Light/Dark Theme">
+                    <i class="fa-solid fa-moon theme-icon"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Dashboard -->
+        <main class="dashboard-grid" id="predictor-view">
+            <!-- Left Panel: Text Input -->
+            <section class="card input-card">
+                <div class="card-header flex-header">
+                    <div class="tabs-nav">
+                        <button class="tab-btn active" id="tab-single"><i class="fa-regular fa-file-lines"></i> Single Article</button>
+                        <button class="tab-btn" id="tab-url"><i class="fa-solid fa-link"></i> Analyze by URL</button>
+                        <button class="tab-btn" id="tab-batch"><i class="fa-solid fa-list-check"></i> CSV Batch Mode</button>
+                    </div>
+                </div>
+
+                <!-- Single Mode Content -->
+                <div id="single-mode-content" class="tab-content-pane">
+                    <div class="single-mode-meta">
+                        <span class="char-limit" id="char-limit">0 characters</span>
+                    </div>
+                    <div class="upload-zone" id="upload-zone">
+                        <div class="upload-icon-wrapper">
+                            <i class="fa-solid fa-cloud-arrow-up upload-icon"></i>
+                        </div>
+                        <div class="upload-text-wrapper">
+                            <span class="upload-title">Upload a document</span>
+                            <span class="upload-subtitle">Supports .txt, .pdf, or .docx files</span>
+                        </div>
+                        <input type="file" id="file-uploader" accept=".txt,.pdf,.docx" class="hidden-file-input">
+                        <div class="upload-progress hidden" id="upload-progress">
+                            <div class="upload-spinner"></div>
+                            <span>Extracting text...</span>
+                        </div>
+                    </div>
+
+                    <div class="textarea-wrapper">
+                        <textarea 
+                            id="news-text" 
+                            placeholder="Paste the full text of the news article here (minimum 20 words for best accuracy)..."
+                        ></textarea>
+                    </div>
+                    <div class="action-bar">
+                        <button id="clear-btn" class="btn btn-secondary">
+                            <i class="fa-solid fa-trash-can"></i> Clear
+                        </button>
+                        <button id="analyze-btn" class="btn btn-primary">
+                            <span>Analyze Credibility</span>
+                            <i class="fa-solid fa-wand-magic-sparkles"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- URL Mode Content -->
+                <div id="url-mode-content" class="tab-content-pane hidden">
+                    <div class="url-input-container">
+                        <div class="url-input-wrapper">
+                            <i class="fa-solid fa-link url-input-icon"></i>
+                            <input type="url" id="news-url" placeholder="Paste the news article URL here (e.g., https://...)" class="url-text-input">
+                        </div>
+                        <button id="extract-url-btn" class="btn btn-primary btn-extract">
+                            <span>Fetch &amp; Extract</span>
+                            <i class="fa-solid fa-cloud-arrow-down"></i>
+                        </button>
+                    </div>
+                    <div class="url-loading-indicator hidden" id="url-progress">
+                        <div class="upload-spinner"></div>
+                        <span>Scraping webpage and extracting article text...</span>
+                    </div>
+                    <div class="url-help-text">
+                        <p><i class="fa-solid fa-circle-info"></i> Enter the web link of a news article. Veritas AI will request the page, strip advertisements, navigation blocks, menus, footer widgets, and sidebar scripts, load the main text body into the editor for review, and run credibility predictions.</p>
+                    </div>
+                </div>
+
+                <!-- Batch Mode Content -->
+                <div id="batch-mode-content" class="tab-content-pane hidden">
+                    <div class="upload-zone" id="csv-upload-zone">
+                        <div class="upload-icon-wrapper csv-icon-wrapper">
+                            <i class="fa-solid fa-file-csv upload-icon"></i>
+                        </div>
+                        <div class="upload-text-wrapper">
+                            <span class="upload-title">Upload CSV file</span>
+                            <span class="upload-subtitle">Must contain a 'news' column header</span>
+                        </div>
+                        <input type="file" id="csv-file-uploader" accept=".csv" class="hidden-file-input">
+                        <div class="upload-progress hidden" id="csv-upload-progress">
+                            <div class="upload-spinner"></div>
+                            <span>Running batch prediction...</span>
+                        </div>
+                    </div>
+                    <div class="batch-help-text">
+                        <p><i class="fa-solid fa-circle-info"></i> Upload a spreadsheet in CSV format. The system will run optimized parallel inference on all rows containing text under the <strong>news</strong> header, display an aggregate breakdown report, and generate download links for predictions.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Right Panel: Results Visualization -->
+            <section class="card results-card empty-results" id="results-panel">
+                <!-- Initial State Placeholder -->
+                <div class="placeholder-content" id="placeholder-ui">
+                    <div class="radar-animation">
+                        <div class="ring"></div>
+                        <div class="ring"></div>
+                        <div class="ring"></div>
+                        <i class="fa-solid fa-bolt pulse-icon"></i>
+                    </div>
+                    <h3>Awaiting Input</h3>
+                    <p>Enter news article text on the left and start analysis to generate verification metrics.</p>
+                </div>
+
+                <!-- Loading State -->
+                <div class="loader-content hidden" id="loading-ui">
+                    <div class="spinner">
+                        <div class="double-bounce1"></div>
+                        <div class="double-bounce2"></div>
+                    </div>
+                    <h3>Analyzing Text Patterns...</h3>
+                    <p>Cleaning stop words, performing lemmatization, and running TF-IDF classifier inference.</p>
+                </div>
+
+                <!-- Analysis Success State -->
+                <div class="analysis-results hidden" id="results-ui">
+                    <div class="card-header">
+                        <h2><i class="fa-solid fa-chart-simple icon-accent"></i> Analysis Report</h2>
+                    </div>
+
+                    <!-- Result Header Banner -->
+                    <div class="result-banner" id="result-banner">
+                        <div class="result-badge" id="result-badge">
+                            <i id="result-icon" class="fa-solid"></i>
+                            <span id="result-text">---</span>
+                        </div>
+                        <p class="prediction-explanation" id="prediction-explanation"></p>
+                    </div>
+
+                    <!-- Clean UI Card for Prediction & Confidence -->
+                    <div class="card prediction-confidence-card hidden" id="pred-conf-card">
+                        <div class="pred-section">
+                            <span class="pred-label-text">Prediction:</span>
+                            <span class="pred-value-text" id="pred-val-text">---</span>
+                        </div>
+                        <div class="conf-section">
+                            <span class="conf-label-text">Confidence:</span>
+                            <span class="conf-value-text" id="conf-val-text">---</span>
+                        </div>
+                        <button id="copy-btn" class="btn btn-copy" title="Copy results to clipboard">
+                            <i class="fa-regular fa-copy"></i> Copy Result
+                        </button>
+                        <div id="copy-toast" class="copy-toast hidden">
+                            <i class="fa-solid fa-circle-check"></i> Prediction copied successfully.
+                        </div>
+                    </div>
+
+                    <!-- Language Metadata Section -->
+                    <div class="card language-metadata-card hidden" id="lang-metadata-card" style="margin-top: 1rem; padding: 1.25rem; background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.05); border-radius: 12px; display: flex; flex-direction: column; gap: 0.75rem;">
+                        <div style="display: flex; justify-content: space-between; font-size: 0.95rem;">
+                            <span style="color: var(--text-muted); font-weight: 500;">Detected Language:</span>
+                            <span id="detected-lang-val" style="font-weight: 700; color: #00f2fe;">---</span>
+                        </div>
+                        <div id="translation-section" style="display: none; flex-direction: column; gap: 0.5rem; border-top: 1px solid rgba(255,255,255,0.05); padding-top: 0.75rem;">
+                            <span style="color: var(--text-muted); font-size: 0.9rem; font-weight: 500;">English Translation:</span>
+                            <blockquote id="translated-text-val" style="font-style: italic; background: rgba(0, 0, 0, 0.15); border-left: 3px solid #6f42c1; padding: 0.5rem 0.75rem; border-radius: 0 6px 6px 0; font-size: 0.9rem; margin: 0; color: var(--text);">---</blockquote>
+                        </div>
+                    </div>
+
+                    <!-- Meters Grid -->
+                    <div class="metrics-row">
+                        <!-- Confidence Circular Chart -->
+                        <div class="metric-box confidence-box">
+                            <span class="metric-label">Credibility Confidence</span>
+                            <div class="svg-progress-container">
+                                <svg class="progress-ring" width="120" height="120">
+                                    <circle class="progress-ring__background" stroke="#222533" stroke-width="8" fill="transparent" r="50" cx="60" cy="60"/>
+                                    <circle class="progress-ring__circle" id="confidence-circle" stroke="#00f2fe" stroke-width="8" fill="transparent" r="50" cx="60" cy="60"/>
+                                </svg>
+                                <div class="progress-value" id="confidence-value">0%</div>
+                            </div>
+                        </div>
+
+                        <!-- Stats Box -->
+                        <div class="metric-box stats-box">
+                            <span class="metric-label">Document Breakdown</span>
+                            <div class="stats-list">
+                                <div class="stat-item">
+                                    <span class="stat-name"><i class="fa-solid fa-lines-leaning"></i> Word Count</span>
+                                    <span class="stat-value" id="stat-words">0</span>
+                                </div>
+                                <div class="stat-item">
+                                    <span class="stat-name"><i class="fa-regular fa-keyboard"></i> Characters</span>
+                                    <span class="stat-value" id="stat-chars">0</span>
+                                </div>
+                                <div class="stat-item">
+                                    <span class="stat-name"><i class="fa-regular fa-clock"></i> Est. Reading Time</span>
+                                    <span class="stat-value" id="stat-time">0s</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Micro Features Info -->
+                    <div class="feature-insights-card">
+                        <h4><i class="fa-solid fa-brain"></i> Model Decision Insights</h4>
+                        <p class="insight-text">
+                            Our Logistic Regression model evaluated word distributions & n-gram probabilities. Real news tends to have high factual precision with institutional vocabulary (e.g., Reuters, government agencies, formal datelines), whereas fake news exhibits specific structural markers, opinionated modifiers, and a lack of source-attributed text.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Batch CSV Results Pane -->
+                <div class="analysis-results hidden" id="batch-results-ui">
+                    <div class="card-header flex-header">
+                        <h2><i class="fa-solid fa-list-check icon-accent"></i> Batch CSV Report</h2>
+                        <button id="download-results-btn" class="btn btn-primary btn-small">
+                            <i class="fa-solid fa-cloud-arrow-down"></i> Download CSV
+                        </button>
+                    </div>
+
+                    <!-- Aggregate Stats Cards -->
+                    <div class="batch-stats-grid">
+                        <div class="batch-stat-box">
+                            <span class="batch-stat-label">Total Articles</span>
+                            <span class="batch-stat-value" id="batch-total-val">0</span>
+                        </div>
+                        <div class="batch-stat-box status-real-bg">
+                            <span class="batch-stat-label">Real News</span>
+                            <span class="batch-stat-value text-success" id="batch-real-val">0</span>
+                        </div>
+                        <div class="batch-stat-box status-fake-bg">
+                            <span class="batch-stat-label">Fake News</span>
+                            <span class="batch-stat-value text-error" id="batch-fake-val">0</span>
+                        </div>
+                        <div class="batch-stat-box">
+                            <span class="batch-stat-label">Avg Confidence</span>
+                            <span class="batch-stat-value text-accent" id="batch-avg-conf-val">0.00%</span>
+                        </div>
+                    </div>
+
+                    <!-- Batch Preview Table -->
+                    <div class="batch-table-title">Predictions Preview</div>
+                    <div class="batch-table-container">
+                        <table class="batch-table">
+                            <thead>
+                                <tr>
+                                    <th class="col-batch-snippet">News Content Snippet</th>
+                                    <th class="col-batch-prediction">Prediction</th>
+                                    <th class="col-batch-confidence">Confidence</th>
+                                </tr>
+                            </thead>
+                            <tbody id="batch-results-list">
+                                <!-- Populated dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Prediction History Section -->
+            <section class="card history-section" id="history-container">
+                <div class="card-header history-header">
+                    <h2><i class="fa-solid fa-clock-rotate-left icon-accent"></i> Prediction History</h2>
+                    <button id="clear-history-btn" class="btn btn-secondary btn-small">
+                        <i class="fa-solid fa-trash-can"></i> Clear History
+                    </button>
+                </div>
+                
+                <div class="history-table-container">
+                    <table class="history-table" id="history-table">
+                        <thead>
+                            <tr>
+                                <th class="col-date">Date & Time</th>
+                                <th class="col-prediction">Prediction</th>
+                                <th class="col-confidence">Confidence</th>
+                                <th class="col-snippet">Text Snippet</th>
+                            </tr>
+                        </thead>
+                        <tbody id="history-list">
+                            <!-- History items populated dynamically -->
+                            <tr class="no-history-placeholder">
+                                <td colspan="4" class="text-center text-muted" style="padding: 2rem;">No prediction history recorded yet.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+
+        <!-- Analytics Dashboard View (hidden by default) -->
+        <main class="analytics-container hidden" id="analytics-view">
+            <!-- Summary stats row -->
+            <div class="batch-stats-grid">
+                <div class="batch-stat-box">
+                    <span class="batch-stat-label">Total Predictions</span>
+                    <span class="batch-stat-value" id="analytics-total-val">0</span>
+                </div>
+                <div class="batch-stat-box status-real-bg">
+                    <span class="batch-stat-label">Real News Count</span>
+                    <span class="batch-stat-value text-success" id="analytics-real-val">0</span>
+                </div>
+                <div class="batch-stat-box status-fake-bg">
+                    <span class="batch-stat-label">Fake News Count</span>
+                    <span class="batch-stat-value text-error" id="analytics-fake-val">0</span>
+                </div>
+                <div class="batch-stat-box">
+                    <span class="batch-stat-label">Average Confidence</span>
+                    <span class="batch-stat-value text-accent" id="analytics-avg-conf-val">0.00%</span>
+                </div>
+            </div>
+
+            <!-- Charts Section -->
+            <div class="analytics-charts-row">
+                <div class="card chart-card flex-half">
+                    <div class="card-header">
+                        <h2><i class="fa-solid fa-chart-pie icon-accent"></i> Credibility Proportions</h2>
+                    </div>
+                    <div class="chart-wrapper">
+                        <canvas id="pieChart"></canvas>
+                    </div>
+                </div>
+                <div class="card chart-card flex-half">
+                    <div class="card-header">
+                        <h2><i class="fa-solid fa-chart-bar icon-accent"></i> Confidence Distribution</h2>
+                    </div>
+                    <div class="chart-wrapper">
+                        <canvas id="barChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Prediction Trend Section -->
+            <div class="card chart-card trend-chart-card">
+                <div class="card-header">
+                    <h2><i class="fa-solid fa-chart-area icon-accent"></i> Prediction Volume Trend</h2>
+                </div>
+                <div class="chart-wrapper line-chart-wrapper" style="position: relative;">
+                    <canvas id="lineChart"></canvas>
+                    <div id="lineChart-placeholder" class="chart-placeholder-overlay" style="display: none;">
+                        No prediction history available.
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Predictions Table -->
+            <section class="card history-section" style="margin-top: 2rem;">
+                <div class="card-header history-header">
+                    <h2><i class="fa-solid fa-clock-rotate-left icon-accent"></i> Recent Activity Log</h2>
+                </div>
+                <div class="history-table-container">
+                    <table class="history-table">
+                        <thead>
+                            <tr>
+                                <th class="col-date">Date & Time</th>
+                                <th class="col-prediction">Prediction</th>
+                                <th class="col-confidence">Confidence</th>
+                                <th class="col-snippet">Text Snippet</th>
+                            </tr>
+                        </thead>
+                        <tbody id="analytics-recent-list">
+                            <!-- Populated dynamically -->
+                            <tr class="no-history-placeholder">
+                                <td colspan="4" class="text-center text-muted" style="padding: 2rem;">No predictions found. Run some article checks to generate reports!</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+
+        <!-- Footer -->
+        <footer>
+            <p>Veritas AI &bull; Powered by TF-IDF &amp; Logistic Regression &bull; &copy; 2026</p>
+        </footer>
+    </div>
+
+    <!-- Custom JS -->
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>
